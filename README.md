@@ -1,5 +1,7 @@
 # PaperPack
 
+[![CI](https://github.com/llwwx/paperpack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/paperpack/actions/workflows/ci.yml)
+
 **English** | [简体中文](./README_zh.md)
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
