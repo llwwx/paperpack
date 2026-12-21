@@ -495,3 +495,20 @@ def test_encoding_fallbacks_size_cap_filters_and_budget(tmp_path: Path) -> None:
     missing_repo = runner.invoke(app, [str(tmp_path / "does_not_exist"), "--dry-run"])
     assert missing_repo.exit_code == 2
 
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="POSIX FIFO required")
+def test_scanner_skips_named_pipe(tmp_path, monkeypatch):
+    from paperpack import scanner
+    fifo = tmp_path / "blocking.py"
+    os.mkfifo(fifo)
+    (tmp_path / "source.py").write_text("x = 1\n", encoding="utf-8")
+    original = scanner._read_or_sniff_file
+
+    def guarded_read(path, **kwargs):
+        assert path != fifo, "scanner must never open a FIFO"
+        return original(path, **kwargs)
+
+    monkeypatch.setattr(scanner, "_read_or_sniff_file", guarded_read)
+    result = scan_repository(PackConfig(repo_path=tmp_path))
+    assert {f.rel_path for f in result.scanned_files} == {"source.py"}

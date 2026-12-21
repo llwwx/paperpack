@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import stat
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -912,9 +913,14 @@ def scan_repository(
                     continue
 
             try:
-                size_bytes = file_path.stat().st_size
+                file_stat = file_path.stat()
             except OSError:
                 continue
+            # A repository can contain FIFOs, sockets, and device nodes. Reading
+            # any of these as ordinary source may block or access external data.
+            if not stat.S_ISREG(file_stat.st_mode):
+                continue
+            size_bytes = file_stat.st_size
 
             if is_known_binary_artifact(fname, ext):
                 kind, is_weight = infer_artifact_kind(fname, ext)
