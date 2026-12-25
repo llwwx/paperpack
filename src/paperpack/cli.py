@@ -136,12 +136,8 @@ def execute_pack(config: PackConfig) -> PackResult:
             code_and_config_files.append(processed)
 
     # Refresh category counts, byte totals, and directory tree badges after AST reclassification
-    refreshed_counts: dict[str, int] = {
-        cat.value: 0 for cat in FileCategory if cat != FileCategory.HARD_IGNORE
-    }
-    refreshed_bytes: dict[str, int] = {
-        cat.value: 0 for cat in FileCategory if cat != FileCategory.HARD_IGNORE
-    }
+    refreshed_counts: dict[str, int] = {cat.value: 0 for cat in FileCategory if cat != FileCategory.HARD_IGNORE}
+    refreshed_bytes: dict[str, int] = {cat.value: 0 for cat in FileCategory if cat != FileCategory.HARD_IGNORE}
     for sf in scan_res.scanned_files:
         refreshed_counts[sf.category.value] = refreshed_counts.get(sf.category.value, 0) + 1
         refreshed_bytes[sf.category.value] = refreshed_bytes.get(sf.category.value, 0) + sf.size_bytes

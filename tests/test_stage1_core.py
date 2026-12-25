@@ -55,10 +55,7 @@ def test_hard_ignore_pruning_gitignore_symlinks_and_self_exclusion(
 
     # .gitignore rules (directory rule + wildcard + negation)
     (repo / ".gitignore").write_text(
-        "# Ignore scratch outputs and temp files\n"
-        "ignored_runs/\n"
-        "*.tmp\n"
-        "!keep_me.tmp\n",
+        "# Ignore scratch outputs and temp files\nignored_runs/\n*.tmp\n!keep_me.tmp\n",
         encoding="utf-8",
     )
     (repo / "ignored_runs").mkdir()
@@ -224,7 +221,7 @@ def test_sanitizer_positive_redactions_and_negative_preservation(tmp_path: Path)
             'bare_ver = "2.4.0.1"',
             'paper_sec = "See Section 3.2.1.4 and 3.2.1.4 for ablation details."',
             'pad_token = "<pad>"',
-            'max_tokens = 4096',
+            "max_tokens = 4096",
         ]
     )
 
@@ -303,13 +300,7 @@ def test_markdown_dynamic_backtick_fence_and_xml_well_formedness(tmp_path: Path)
     (repo / "models").mkdir(parents=True)
     (repo / "logs").mkdir()
 
-    readme_with_fences = (
-        "# Reproduction Guide\n\n"
-        "Run training via:\n"
-        "```bash\n"
-        "python train.py --lr 1e-4\n"
-        "```\n"
-    )
+    readme_with_fences = "# Reproduction Guide\n\nRun training via:\n```bash\npython train.py --lr 1e-4\n```\n"
     (repo / "README.md").write_text(readme_with_fences, encoding="utf-8")
 
     tricky_code = (
@@ -496,10 +487,10 @@ def test_encoding_fallbacks_size_cap_filters_and_budget(tmp_path: Path) -> None:
     assert missing_repo.exit_code == 2
 
 
-
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="POSIX FIFO required")
 def test_scanner_skips_named_pipe(tmp_path, monkeypatch):
     from paperpack import scanner
+
     fifo = tmp_path / "blocking.py"
     os.mkfifo(fifo)
     (tmp_path / "source.py").write_text("x = 1\n", encoding="utf-8")

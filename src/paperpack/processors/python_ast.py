@@ -139,9 +139,7 @@ _HIGH_VALUE_TENSOR_FUNCS: frozenset[str] = frozenset(
     }
 )
 
-_TENSOR_NAMESPACES: frozenset[str] = frozenset(
-    {"torch", "F", "nn", "jnp", "jax", "np", "scipy", "tl", "triton"}
-)
+_TENSOR_NAMESPACES: frozenset[str] = frozenset({"torch", "F", "nn", "jnp", "jax", "np", "scipy", "tl", "triton"})
 
 _BOILERPLATE_IMPORTS: frozenset[str] = frozenset(
     {

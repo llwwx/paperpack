@@ -26,9 +26,7 @@ from paperpack.models import (
 _BACKTICK_RUN_RE = re.compile(r"`+")
 
 # Illegal XML 1.0 control characters (even inside CDATA, Expat rejects these!)
-_ILLEGAL_XML10_CHARS_RE = re.compile(
-    r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]"
-)
+_ILLEGAL_XML10_CHARS_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 
 
 def compute_markdown_fence(content: str, *, min_len: int = 3) -> str:
@@ -76,9 +74,13 @@ def sort_code_and_config_files(
         name_lower = PurePosixPath(item.rel_path).name.lower()
         ext_lower = PurePosixPath(item.rel_path).suffix.lower()
         is_readme = name_lower.startswith("readme")
-        is_env = name_lower in {"pyproject.toml", "pipfile", "dockerfile", "makefile", "setup.cfg"} or name_lower.startswith(
-            ("requirements", "environment")
-        )
+        is_env = name_lower in {
+            "pyproject.toml",
+            "pipfile",
+            "dockerfile",
+            "makefile",
+            "setup.cfg",
+        } or name_lower.startswith(("requirements", "environment"))
         is_tex = ext_lower in {".tex", ".sty", ".cls"}
         is_bib = ext_lower == ".bib"
         is_ipynb = ext_lower == ".ipynb"
@@ -135,9 +137,7 @@ def render_markdown(result: PackResult) -> str:
     tr = result.token_report
     ss = result.sanitize_stats
 
-    total_artifact_files = len(result.individual_artifacts) + sum(
-        g.file_count for g in result.aggregated_artifacts
-    )
+    total_artifact_files = len(result.individual_artifacts) + sum(g.file_count for g in result.aggregated_artifacts)
     total_artifact_bytes = sum(a.size_bytes for a in result.individual_artifacts) + sum(
         g.total_bytes for g in result.aggregated_artifacts
     )
@@ -237,9 +237,7 @@ def render_markdown(result: PackResult) -> str:
             if art.is_empty_warning:
                 notes_parts.append("WARNING: empty artifact (0 B)")
             notes_str = "; ".join(notes_parts) if notes_parts else "-"
-            lines.append(
-                f"| `{art.rel_path}` | `{art.artifact_kind}` | 1 | {art.size_human} | {notes_str} |"
-            )
+            lines.append(f"| `{art.rel_path}` | `{art.artifact_kind}` | 1 | {art.size_human} | {notes_str} |")
 
         for grp in result.aggregated_artifacts:
             notes_parts = [f"aggregated: {grp.summary_line}"]
@@ -305,9 +303,7 @@ def render_xml(result: PackResult) -> str:
     tr = result.token_report
     ss = result.sanitize_stats
 
-    total_artifact_files = len(result.individual_artifacts) + sum(
-        g.file_count for g in result.aggregated_artifacts
-    )
+    total_artifact_files = len(result.individual_artifacts) + sum(g.file_count for g in result.aggregated_artifacts)
     total_artifact_bytes = sum(a.size_bytes for a in result.individual_artifacts) + sum(
         g.total_bytes for g in result.aggregated_artifacts
     )
@@ -317,7 +313,7 @@ def render_xml(result: PackResult) -> str:
         (
             f"<paperpack version={_xml_attr(__version__)} "
             f"profile={_xml_attr(cfg.profile.value)} "
-            f"format=\"xml\" "
+            f'format="xml" '
             f"sanitized={_xml_attr('true' if cfg.sanitize_enabled else 'false')}>"
         ),
         "  <ai_context_guide>",
@@ -331,7 +327,7 @@ def render_xml(result: PackResult) -> str:
         ),
         "  </ai_context_guide>",
         (
-            f"  <repository_summary root_placeholder=\"[PROJECT_ROOT]\" "
+            f'  <repository_summary root_placeholder="[PROJECT_ROOT]" '
             f"token_backend={_xml_attr(tr.backend)} "
             f"raw_tokens={_xml_attr(tr.raw_tokens)} "
             f"content_packed_tokens={_xml_attr(tr.content_packed_tokens)} "

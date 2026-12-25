@@ -182,10 +182,7 @@ def _is_non_secret_kv(key_raw: str, val_raw: str, quote_raw: str) -> bool:
     if val_raw.startswith("[") and val_raw.endswith("]"):
         return True
     # Unquoted pure numbers or function calls are hyperparameters/code expressions, not secrets
-    if not quote_raw and (
-        re.fullmatch(r"[+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?", val_lower) is not None
-        or "(" in val_raw
-    ):
+    if not quote_raw and (re.fullmatch(r"[+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?", val_lower) is not None or "(" in val_raw):
         return True
     return False
 

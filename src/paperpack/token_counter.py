@@ -235,9 +235,7 @@ def apply_content_token_budget(
 
     exp_len = len(experiment_files)
     kept_exp = [e for i, e in enumerate(all_entries[:exp_len]) if i not in omitted_indices]
-    kept_code = [
-        e for i, e in enumerate(all_entries[exp_len:], start=exp_len) if i not in omitted_indices
-    ]
+    kept_code = [e for i, e in enumerate(all_entries[exp_len:], start=exp_len) if i not in omitted_indices]
     return (kept_exp, kept_code, sorted(omitted_paths), truncated_count, omitted_count, exceeded)
 
 
@@ -309,9 +307,7 @@ def summarize_tokens(
     raw_total = 0
 
     raw_by_path: dict[str, int] = {
-        pf.rel_path: pf.raw_tokens
-        for pf in (list(experiment_files) + list(code_and_config_files))
-        if pf.raw_tokens > 0
+        pf.rel_path: pf.raw_tokens for pf in (list(experiment_files) + list(code_and_config_files)) if pf.raw_tokens > 0
     }
 
     for sf in scanned_files:

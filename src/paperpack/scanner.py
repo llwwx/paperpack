@@ -272,9 +272,7 @@ BOILERPLATE_PATH_KEYWORDS: frozenset[str] = frozenset(
     }
 )
 
-NATIVE_KERNEL_EXTENSIONS: frozenset[str] = frozenset(
-    {".cu", ".cuh", ".cpp", ".cc", ".c", ".h", ".hpp", ".rs", ".jl"}
-)
+NATIVE_KERNEL_EXTENSIONS: frozenset[str] = frozenset({".cu", ".cuh", ".cpp", ".cc", ".c", ".h", ".hpp", ".rs", ".jl"})
 
 SHELL_SCRIPT_EXTENSIONS: frozenset[str] = frozenset({".sh", ".bat", ".ps1"})
 
@@ -569,16 +567,15 @@ def classify_text_file(
 
     if (
         ext in CONFIG_AND_PAPER_EXTENSIONS
-        or fname_lower in {"dockerfile", "makefile", "pipfile", "license", ".gitignore", ".paperpackignore", ".gitattributes"}
+        or fname_lower
+        in {"dockerfile", "makefile", "pipfile", "license", ".gitignore", ".paperpackignore", ".gitattributes"}
         or fname_lower.startswith(("readme", "license", "requirements", ".env.example", ".env.template"))
     ):
         return FileCategory.CONFIG_AND_PAPER
 
     if fname_lower == "__init__.py":
         non_trivial_lines = [
-            ln.strip()
-            for ln in raw_text.splitlines()
-            if ln.strip() and not ln.strip().startswith("#")
+            ln.strip() for ln in raw_text.splitlines() if ln.strip() and not ln.strip().startswith("#")
         ]
         has_class_or_long_def = ("class " in raw_text) or (len(non_trivial_lines) > 15 and "def " in raw_text)
         if not has_class_or_long_def:
@@ -823,9 +820,7 @@ def scan_repository(
 
     for current_root_str, dirs, files in os.walk(repo_root, topdown=True, followlinks=False):
         current_root = Path(current_root_str)
-        rel_cur_dir = (
-            "" if current_root == repo_root else current_root.relative_to(repo_root).as_posix()
-        )
+        rel_cur_dir = "" if current_root == repo_root else current_root.relative_to(repo_root).as_posix()
 
         # Load nested `.gitignore` and `.paperpackignore` if present in subdirectories
         if rel_cur_dir:

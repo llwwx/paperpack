@@ -197,17 +197,13 @@ def purify_ipynb_content(raw_json: str, size_bytes: int, profile: Profile) -> tu
                                 for pln in plain_lines[:keep_n]:
                                     cell_lines.append(f"# [out] {pln[:200]}")
                                 if len(plain_lines) > keep_n:
-                                    cell_lines.append(
-                                        f"# [out] ... ({len(plain_lines) - keep_n} more lines omitted)"
-                                    )
+                                    cell_lines.append(f"# [out] ... ({len(plain_lines) - keep_n} more lines omitted)")
 
                 elif out_type == "stream":
                     stream_text = _join_nb_lines(out_item.get("text", "")).strip()
                     if stream_text:
                         s_lines = [
-                            _ANSI_RE.sub("", ln)
-                            for ln in stream_text.splitlines()
-                            if ln.strip() and "%|" not in ln
+                            _ANSI_RE.sub("", ln) for ln in stream_text.splitlines() if ln.strip() and "%|" not in ln
                         ]
                         keep_n = 12 if profile == Profile.DEBUG else 6
                         for sln in s_lines[:keep_n]:
@@ -219,10 +215,7 @@ def purify_ipynb_content(raw_json: str, size_bytes: int, profile: Profile) -> tu
                     ename = str(out_item.get("ename", "Error"))
                     evalue = str(out_item.get("evalue", ""))
                     tb_raw = out_item.get("traceback", [])
-                    tb_lines = [
-                        _ANSI_RE.sub("", str(ln))
-                        for ln in (tb_raw if isinstance(tb_raw, list) else [])
-                    ]
+                    tb_lines = [_ANSI_RE.sub("", str(ln)) for ln in (tb_raw if isinstance(tb_raw, list) else [])]
                     if profile in (Profile.DEBUG, Profile.FULL) and tb_lines:
                         cell_lines.append("# [error traceback]")
                         for tbln in tb_lines:
@@ -266,10 +259,7 @@ def _condense_structure(node: Any, *, depth: int = 0, max_depth: int = 6) -> Any
                 f"... ({omitted:,} more keys omitted; {total_keys:,} total keys)"
             )
             return condensed_dict
-        return {
-            str(k): _condense_structure(v, depth=depth + 1, max_depth=max_depth)
-            for k, v in items
-        }
+        return {str(k): _condense_structure(v, depth=depth + 1, max_depth=max_depth) for k, v in items}
 
     if isinstance(node, list):
         total_items = len(node)
@@ -277,8 +267,7 @@ def _condense_structure(node: Any, *, depth: int = 0, max_depth: int = 6) -> Any
             return f"<list with {total_items:,} items>"
         if total_items > JSON_MAX_LIST_ITEMS:
             head_part = [
-                _condense_structure(item, depth=depth + 1, max_depth=max_depth)
-                for item in node[:JSON_KEEP_LIST_HEAD]
+                _condense_structure(item, depth=depth + 1, max_depth=max_depth) for item in node[:JSON_KEEP_LIST_HEAD]
             ]
             omitted = total_items - JSON_KEEP_LIST_HEAD
             head_part.append(f"... ({omitted:,} more items omitted; {total_items:,} total items)")
@@ -326,9 +315,7 @@ def condense_large_json(scanned: ScannedFile) -> tuple[str, str]:
 
     condensed_obj = _condense_structure(parsed)
     pretty = json.dumps(condensed_obj, indent=2, ensure_ascii=False)
-    header = (
-        f"// [paperpack: condensed oversized JSON ({format_bytes(scanned.size_bytes)}, {summary_note})]\n"
-    )
+    header = f"// [paperpack: condensed oversized JSON ({format_bytes(scanned.size_bytes)}, {summary_note})]\n"
     return (header + pretty + "\n", BudgetAction.CONDENSED.value)
 
 
@@ -356,8 +343,7 @@ def process_yaml_or_toml_config(scanned: ScannedFile) -> tuple[str, str]:
     lines = full_text.splitlines()
     preview = "\n".join(lines[:120])
     rendered = (
-        f"# [paperpack: truncated oversized config ({format_bytes(scanned.size_bytes)}); first 120 lines]\n"
-        f"{preview}\n"
+        f"# [paperpack: truncated oversized config ({format_bytes(scanned.size_bytes)}); first 120 lines]\n{preview}\n"
     )
     return (rendered, BudgetAction.CONDENSED.value)
 
@@ -586,10 +572,7 @@ def process_bibtex_content(
     if profile == Profile.FULL:
         if size_bytes <= YAML_PASS_THROUGH_MAX_BYTES:
             return (content, BudgetAction.KEPT.value)
-        cleaned_all = [
-            _slim_single_bib_entry(et, ck, flds, strip_redundant=True)
-            for et, ck, flds, _ in entries
-        ]
+        cleaned_all = [_slim_single_bib_entry(et, ck, flds, strip_redundant=True) for et, ck, flds, _ in entries]
         header = (
             f"% [paperpack: retained all {total_entries} BibTeX entries in full profile; "
             f"stripped abstract/file noise]\n"
@@ -602,11 +585,7 @@ def process_bibtex_content(
     header_notes: list[str] = []
 
     if cited_keys:
-        selected = [
-            item
-            for item in entries
-            if item[1] in cited_keys or item[1].lower() in cited_lower_map
-        ]
+        selected = [item for item in entries if item[1] in cited_keys or item[1].lower() in cited_lower_map]
         filtered_out = total_entries - len(selected)
         header_notes.append(
             f"% [paperpack: kept {len(selected)}/{total_entries} cited BibTeX entries matching .tex citations; "
@@ -633,8 +612,7 @@ def process_bibtex_content(
         )
 
     slimmed_blocks = list(string_defs) + [
-        _slim_single_bib_entry(et, ck, flds, strip_redundant=True)
-        for et, ck, flds, _ in selected
+        _slim_single_bib_entry(et, ck, flds, strip_redundant=True) for et, ck, flds, _ in selected
     ]
     body = "\n\n".join(slimmed_blocks)
     rendered = "\n".join(header_notes) + ("\n\n" + body if body else "") + "\n"
@@ -686,13 +664,10 @@ def process_asset_file(
             action = BudgetAction.TRUNCATED_SAFE.value
             note = "Truncated at safe single-file read limit to prevent OOM."
             processed_text = (
-                processed_text.rstrip("\n")
-                + "\n... [paperpack: truncated at safe file-size read limit] ...\n"
+                processed_text.rstrip("\n") + "\n... [paperpack: truncated at safe file-size read limit] ...\n"
             )
 
-    proc_lines = processed_text.count("\n") + (
-        1 if processed_text and not processed_text.endswith("\n") else 0
-    )
+    proc_lines = processed_text.count("\n") + (1 if processed_text and not processed_text.endswith("\n") else 0)
     return ProcessedFile(
         rel_path=scanned.rel_path,
         category=scanned.category,

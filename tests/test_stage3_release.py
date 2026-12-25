@@ -31,9 +31,7 @@ def test_tabular_bom_savetxt_headerless_matrix_scinot_and_semicolon(tmp_path: Pa
     bom_rows = ["epoch,val_loss,val_psnr"] + [
         f"{ep},{0.50 - ep * 0.01:.4f},{28.0 + ep * 0.25:.2f}" for ep in range(1, 21)
     ]
-    (repo / "runs" / "bom_metrics.csv").write_bytes(
-        b"\xef\xbb\xbf" + ("\n".join(bom_rows) + "\n").encode("utf-8")
-    )
+    (repo / "runs" / "bom_metrics.csv").write_bytes(b"\xef\xbb\xbf" + ("\n".join(bom_rows) + "\n").encode("utf-8"))
 
     # B. `numpy.savetxt` `# col1 col2 col3` space-delimited table + scientific notation + mid-file `#`
     savetxt_lines = [
@@ -43,16 +41,13 @@ def test_tabular_bom_savetxt_headerless_matrix_scinot_and_semicolon(tmp_path: Pa
     for ep in range(1, 25):
         if ep == 10:
             savetxt_lines.append("# checkpoint saved at epoch 10")
-        loss_str = "1.25e-04" if ep == 19 else f"{9.50e-01 * (0.90 ** ep):.3e}"
-        psnr_str = "3.85E+01" if ep == 19 else f"{2.20e+01 + ep * 0.4:.2E}"
+        loss_str = "1.25e-04" if ep == 19 else f"{9.50e-01 * (0.90**ep):.3e}"
+        psnr_str = "3.85E+01" if ep == 19 else f"{2.20e01 + ep * 0.4:.2E}"
         savetxt_lines.append(f"{ep} {loss_str} {psnr_str}")
     (repo / "runs" / "savetxt_curve.csv").write_text("\n".join(savetxt_lines) + "\n", encoding="utf-8")
 
     # C. Pure headerless floating-point numeric matrix CSV (row 1 MUST NOT become column names!)
-    matrix_lines = [
-        f"{1.10e-01 * r:.4e},{-3.40e+02 + r:.2E},{0.500 + r * 0.01:.4f},{9.81e+00:.2e}"
-        for r in range(1, 31)
-    ]
+    matrix_lines = [f"{1.10e-01 * r:.4e},{-3.40e02 + r:.2E},{0.500 + r * 0.01:.4f},{9.81e00:.2e}" for r in range(1, 31)]
     (repo / "runs" / "embedding_matrix.csv").write_text("\n".join(matrix_lines) + "\n", encoding="utf-8")
 
     # D. Semicolon `;` delimited CSV with scientific notation
@@ -210,9 +205,7 @@ def test_cli_paperpackignore_top5_copy_version_and_full_profile(
         "def long_helper():\n" + "\n".join(f"    v_{i} = {i}" for i in range(20)) + "\n",
         encoding="utf-8",
     )
-    bib_text = "\n\n".join(
-        f"@article{{k{i},\n  title={{Paper {i}}},\n  year={{2025}}\n}}" for i in range(1, 10)
-    )
+    bib_text = "\n\n".join(f"@article{{k{i},\n  title={{Paper {i}}},\n  year={{2025}}\n}}" for i in range(1, 10))
     (repo / "paper" / "all.bib").write_text(bib_text + "\n", encoding="utf-8")
     (repo / "paper" / "ms.tex").write_text("Only cites~\\cite{k1}.\n", encoding="utf-8")
     (repo / "runs" / "curve.csv").write_text(
@@ -242,9 +235,7 @@ def test_cli_paperpackignore_top5_copy_version_and_full_profile(
     assert "git_only_ignored.py" in packed_paths
 
     # Explicit `--include` penetrates `.paperpackignore`
-    pack_inc = execute_pack(
-        PackConfig(repo_path=repo, profile=Profile.PAPER, include_patterns=("scratch_draft.md",))
-    )
+    pack_inc = execute_pack(PackConfig(repo_path=repo, profile=Profile.PAPER, include_patterns=("scratch_draft.md",)))
     assert [pf.rel_path for pf in pack_inc.code_and_config_files] == ["scratch_draft.md"]
 
     # 3. `--profile full` keeps 100% unfolded boilerplate code & all 9 `.bib` entries while still condensing CSV & sanitizing

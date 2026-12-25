@@ -1,42 +1,90 @@
-# PaperPack
+<div align="center">
 
-**Bundle research context, not every byte of your experiment directory.**
+<img src="assets/banner.svg" width="960" alt="paperpack · Keep the best epoch in a small context">
 
-[![CI](https://github.com/llwwx/paperpack/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/paperpack/actions/workflows/ci.yml)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-238636)](LICENSE)
-[![Runtime](https://img.shields.io/badge/Runtime-offline-0A7E8C)](pyproject.toml)
+**Pack code, configurations and experiment summaries into a reviewable context file.**
 
-**English** · [简体中文](README_zh.md)
+<img src="assets/badges.svg" height="22" alt="paperpack 0.1.0 · Python · Typer + Rich + PyYAML · Ruff">
 
-PaperPack turns ML code, experiments, notebooks, configs and manuscript files into a structured Markdown/XML bundle. It keeps informative metrics and core model code, condenses logs and strips embedded media, and redacts commonly sensitive patterns by default. Runs locally without model APIs or heavy scientific dependencies.
+**English** · [简体中文](README.zh-CN.md) · [CI](https://github.com/llwwx/paperpack/actions/workflows/ci.yml) · [License](LICENSE)
 
-| Source | What survives |
-|---|---|
-| CSV / TSV / JSONL | Best epochs, first/last rows and NaN/Inf records |
-| Python code | Model source and inline tensor comments; helper folding by profile |
-| Notebooks / LaTeX | Concise output, text, tables and cited bibliography |
-| Weights / dataset slices | Artifact names, aggregate counts and sizes, not binary content |
+[Why paperpack?](#why-paperpack) · [Quick start](#quick-start) · [Reading the result](#reading-the-result) · [Input, output and exit codes](#input-output-and-exit-codes) · [Release checks](#release-checks)
 
-## Install and run
+</div>
 
-~~~bash
+## Why paperpack?
+
+A training CSV can exceed the entire prompt budget. Copying only its tail hides the best epoch. Notebook outputs and binary checkpoints also compete with the files a reviewer needs. Inspect the chosen files, summaries and omissions together.
+
+<p align="center">
+  <img src="assets/concept.svg" width="960" alt="The final row can hide the best validation result">
+</p>
+
+## Quick start
+
+```bash
 git clone https://github.com/llwwx/paperpack.git
 cd paperpack
 python -m pip install .
-~~~
+```
 Create a tiny three-epoch experiment from the clone root:
-~~~bash
-python -c "from pathlib import Path; p=Path('demo'); p.mkdir(exist_ok=True); (p/'metrics.csv').write_text('epoch,val_loss\n1,0.4\n2,0.2\n3,0.3\n', encoding='utf-8')"
+```bash
+python -c "from pathlib import Path; p=Path('demo'); p.mkdir(exist_ok=True); (p/'metrics.csv').write_bytes(b'epoch,val_loss\n1,0.4\n2,0.2\n3,0.3\n')"
 paperpack demo --profile paper --max-tokens 4000 -o context.md
-~~~
+```
 
 Open `context.md` to inspect the actual extracted optimum:
-~~~text
+```text
 # Metric Extrema: val_loss: best=0.2 (MIN @ epoch=2)
-~~~
+```
 
 [Larger synthetic example and previously documented token counts](docs/benchmark.md) · [Architecture](ARCHITECTURE.md)
+
+<p align="center">
+  <img src="assets/demo.svg" width="960" alt="One CSV · offline token estimate">
+</p>
+
+The screenshot uses LF newlines, the offline heuristic and no optional tokenizer. Token counts vary with the counter and input. For this tiny file the report headings cost more tokens than the CSV.
+
+## Reading the result
+
+The paper profile places the CSV in `EXPERIMENT_LOG`. It summarizes the minimum validation loss with its epoch. A token budget describes the request to the packer. Check the final report size before passing it to a model.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from paperpack.cli import execute_pack
+from paperpack.models import PackConfig
+
+with TemporaryDirectory() as folder:
+    root = Path(folder)
+    (root / "metrics.csv").write_bytes(b"epoch,val_loss\n1,0.4\n2,0.2\n3,0.3\n")
+    report = execute_pack(PackConfig(repo_path=root, max_tokens=4000))
+    assert "best=0.2 (MIN @ epoch=2)" in report.rendered_output
+```
+
+After installing the package, this command can gate a CI job.
+
+```bash
+python -m pytest tests/test_metric_context.py
+```
+
+## Input, output and exit codes
+
+| Item | Contract |
+| --- | --- |
+| `repo_path` | Supply an existing directory. Keep the output outside it for repeat runs. |
+| `--max-tokens` | Use an integer budget of at least 500. Review truncation in the output. |
+| `--dry-run` / `-o` | Preview before writing. Review for sensitive content even when sanitizing. |
+
+`0` packed or previewed · `2` invalid arguments or input path · `3` processing or writing error.
+
+Example configuration values, represented as JSON. The default output is Markdown.
+
+```json
+{"profile": "paper", "max_tokens": 4000, "dry_run": false}
+```
 
 ## Workflows
 
@@ -101,7 +149,6 @@ Every Markdown or XML bundle adheres to a deterministic 6-section layout so LLMs
 
 For full internal design specifications, see [`ARCHITECTURE.md`](./ARCHITECTURE.md).
 
-
 ## Scope & troubleshooting
 
 Rule-based redaction is not guaranteed anonymization or secret removal; review the bundle before sharing. Token budgeting is estimated, and structural overhead may exceed a tiny budget. Use targeted `--include` for ignored experiments and inspect `--dry-run` first.
@@ -111,3 +158,20 @@ Rule-based redaction is not guaranteed anonymization or secret removal; review t
 Share a redacted minimal directory, command and expected output. Install `python -m pip install ".[dev]"` and run `python -m pytest`.
 
 [Report an issue](https://github.com/llwwx/paperpack/issues) · [MIT License](LICENSE)
+
+## Release checks
+
+Run from a fresh checkout in an isolated environment. See the [workflow](.github/workflows/ci.yml) for the full platform matrix.
+
+```bash
+python -m pip install ".[dev]" build "ruff==0.17.8"
+ruff check .
+ruff format --check .
+python -m pytest -v
+python -m build
+python tools/check_release.py dist
+```
+
+## License
+
+[MIT](LICENSE)

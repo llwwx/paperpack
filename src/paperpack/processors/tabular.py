@@ -262,9 +262,7 @@ _BATCH_STEP_SPAM_RE = re.compile(
 )
 
 _TRACEBACK_START_RE = re.compile(r"^\s*Traceback \(most recent call last\):")
-_CHAINED_EXC_RE = re.compile(
-    r"^\s*(?:During handling of the above exception|The above exception was the direct cause)"
-)
+_CHAINED_EXC_RE = re.compile(r"^\s*(?:During handling of the above exception|The above exception was the direct cause)")
 _EXCEPTION_FINAL_LINE_RE = re.compile(
     r"^\s*[A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception|Warning|Fault|Interrupt|Exit)(?::|$)"
 )
@@ -625,10 +623,7 @@ def _render_metrics_digest(trackers: list[_ColumnTracker], *, is_headerless_matr
         active_cols = [t for t in trackers if t.valid_count > 0]
         if not active_cols:
             return []
-        col_ranges = [
-            f"{t.name}: [min={t.min_raw}, max={t.max_raw}, last={t.last_raw}]"
-            for t in active_cols[:8]
-        ]
+        col_ranges = [f"{t.name}: [min={t.min_raw}, max={t.max_raw}, last={t.last_raw}]" for t in active_cols[:8]]
         suffix = f" ... (+{len(active_cols) - 8} cols)" if len(active_cols) > 8 else ""
         return ["# Column Value Ranges: " + " | ".join(col_ranges) + suffix]
 
@@ -639,27 +634,18 @@ def _render_metrics_digest(trackers: list[_ColumnTracker], *, is_headerless_matr
     ]
     optimizable.sort(key=lambda t: _metric_split_priority(t.name, t.col_index))
 
-    unknowns = [
-        t
-        for t in trackers
-        if not t.excluded and t.direction == MetricDirection.UNKNOWN and t.valid_count > 0
-    ]
+    unknowns = [t for t in trackers if not t.excluded and t.direction == MetricDirection.UNKNOWN and t.valid_count > 0]
 
     digest_lines: list[str] = []
     if optimizable:
         parts: list[str] = []
         for t in optimizable[:12]:
             tie_note = f", {t.tie_count}x tied (earliest kept)" if t.tie_count > 1 else ""
-            parts.append(
-                f"{t.name}: best={t.best_raw} ({t.direction.value} @ {t.best_progress}{tie_note})"
-            )
+            parts.append(f"{t.name}: best={t.best_raw} ({t.direction.value} @ {t.best_progress}{tie_note})")
         digest_lines.append("# Metric Extrema: " + " | ".join(parts))
 
     if unknowns:
-        unk_parts = [
-            f"{t.name} (UNKNOWN): [min={t.min_raw}, max={t.max_raw}, last={t.last_raw}]"
-            for t in unknowns[:8]
-        ]
+        unk_parts = [f"{t.name} (UNKNOWN): [min={t.min_raw}, max={t.max_raw}, last={t.last_raw}]" for t in unknowns[:8]]
         digest_lines.append("# Unclassified Numeric Columns: " + " | ".join(unk_parts))
     return digest_lines
 
@@ -760,9 +746,7 @@ def _assemble_condensed_table(
             f"({total_data_rows:,} rows x {total_raw_cols} columns, {format_bytes(size_bytes)})]"
         )
     else:
-        banner = (
-            f"# [paperpack: streaming condensed {total_data_rows:,} data rows ({format_bytes(size_bytes)})]"
-        )
+        banner = f"# [paperpack: streaming condensed {total_data_rows:,} data rows ({format_bytes(size_bytes)})]"
 
     out_lines = [banner]
     out_lines.extend(digest_lines)
@@ -1323,7 +1307,9 @@ def _condense_plain_text_log(scanned: ScannedFile, profile: Profile) -> Processe
             emitted_line_nos.add(lno)
 
     if profile in (Profile.DEBUG, Profile.FULL) and exception_blocks:
-        out_sections.append(f"\n--- [Extracted Exceptions & Tracebacks ({len(exception_blocks)} distinct block(s))] ---")
+        out_sections.append(
+            f"\n--- [Extracted Exceptions & Tracebacks ({len(exception_blocks)} distinct block(s))] ---"
+        )
         for idx, (start_no, blk_lines) in enumerate(exception_blocks, start=1):
             sig = "\n".join(ln.strip() for ln in blk_lines[-4:])
             only_line_sig = blk_lines[-1].strip()

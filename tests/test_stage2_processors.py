@@ -40,7 +40,7 @@ def test_huge_csv_streaming_bypass_pretruncation_and_metric_rules(tmp_path: Path
     with open(csv_path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("epoch,lr,train_loss,dice_loss,val_loss,val_oa,val_psnr,alpha,gpu_mem\n")
         for ep in range(1, total_epochs + 1):
-            lr = f"{1e-3 * (0.9999 ** ep):.6e}"
+            lr = f"{1e-3 * (0.9999**ep):.6e}"
             alpha = f"{0.1 + 0.8 * (ep / total_epochs):.4f}"
             gpu_mem = "11420"
 
@@ -74,10 +74,7 @@ def test_huge_csv_streaming_bypass_pretruncation_and_metric_rules(tmp_path: Path
     # Also include a <=12-row short ablation table (must be protected from folding)
     short_csv = repo / "runs" / "ablation_summary.csv"
     short_csv.write_text(
-        "variant,val_oa,val_loss\n"
-        "baseline,91.20%,0.3100\n"
-        "plus_spectral_attn,95.80%,0.1450\n"
-        "full_ours,98.42%,0.0812\n",
+        "variant,val_oa,val_loss\nbaseline,91.20%,0.3100\nplus_spectral_attn,95.80%,0.1450\nfull_ours,98.42%,0.0812\n",
         encoding="utf-8",
     )
 
@@ -371,9 +368,8 @@ def test_assets_ipynb_bibtex_latex_yaml_and_huge_json(tmp_path: Path) -> None:
 
     # B. `refs.bib` with 50 verbose entries + `paper/main.tex` citing exactly 3 of them
     bib_entries: list[str] = []
-    long_abstract = (
-        "We present a comprehensive framework for {3D} hyperspectral representation learning "
-        + ("with multi-scale transformer blocks and extensive theoretical guarantees. " * 6)
+    long_abstract = "We present a comprehensive framework for {3D} hyperspectral representation learning " + (
+        "with multi-scale transformer blocks and extensive theoretical guarantees. " * 6
     )
     for idx in range(1, 51):
         bib_entries.append(
@@ -645,4 +641,3 @@ def test_comprehensive_research_repo_paper_vs_debug_profile_comparison(tmp_path:
     assert "CUDA out of memory during post-training" in debug_res.rendered_output
     assert "@article{paper_03," in paper_res.rendered_output
     assert "@article{paper_03," not in debug_res.rendered_output
-

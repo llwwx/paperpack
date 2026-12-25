@@ -74,3 +74,7 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 ignore = ["E501"]
+
+[tool.ruff.format]
+# These captured output examples preserve the original source formatting.
+exclude = ["docs/benchmark*.md"]
