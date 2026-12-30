@@ -10,6 +10,7 @@ from xml.sax.saxutils import escape as xml_escape
 from xml.sax.saxutils import quoteattr as xml_quoteattr
 
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 
@@ -494,9 +495,9 @@ def print_summary_panel(
             f"{tr.category_packed_tokens.get(k, 0):,}",
         )
 
-    mode_banner = "[DRY-RUN: no file written]" if cfg.dry_run else f"Written -> {written_path}"
+    mode_banner = "[DRY-RUN: no file written]" if cfg.dry_run else f"Written -> {escape(str(written_path))}"
     if clipboard_note:
-        mode_banner = f"{mode_banner} | {clipboard_note}"
+        mode_banner = f"{mode_banner}\n{escape(clipboard_note)}"
 
     budget_note = ""
     if tr.max_tokens_budget is not None:

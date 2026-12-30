@@ -338,3 +338,35 @@ def test_self_dogfooding_all_profiles_and_formats_zero_path_leak(
         assert idxs == sorted(idxs)
         # README.md contains 4-backtick fences, so outer fence must dynamically expand to >= 5 backticks!
         assert "`````markdown\n" in rendered
+
+
+@pytest.mark.parametrize("width", [80, 220])
+@pytest.mark.parametrize("status", ["copied", "unavailable", "skipped in --dry-run"])
+def test_clipboard_status_has_its_own_line_with_long_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, width: int, status: str
+) -> None:
+    repo = tmp_path / "source"
+    repo.mkdir()
+    (repo / "main.py").write_text("value = 42\n", encoding="utf-8")
+    output = tmp_path / ("results-" + "x" * 50) / "copied_bundle.md"
+    copied: list[str] = []
+
+    def fake_copy(content: str) -> tuple[bool, str]:
+        copied.append(content)
+        return status == "copied", "test backend"
+
+    monkeypatch.setattr("paperpack.cli.copy_to_system_clipboard", fake_copy)
+    args = [str(repo), "-o", str(output), "--copy"]
+    dry = status.startswith("skipped")
+    if dry:
+        args.append("--dry-run")
+    result = runner.invoke(app, args, env={"COLUMNS": str(width)})
+    assert result.exit_code == 0, result.output
+    if dry:
+        assert not copied and not output.exists()
+    else:
+        assert copied == [output.read_text(encoding="utf-8")]
+    lines = [line for line in result.output.splitlines() if "Clipboard:" in line]
+    assert len(lines) == 1
+    assert lines[0].lstrip(" │┃║").startswith(f"Clipboard: {status}")
+    assert ("Could not copy output to system clipboard" in result.output) == (status == "unavailable")

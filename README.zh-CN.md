@@ -145,7 +145,7 @@ paperpack . --include "models/**" --include "configs/**" --include "runs/ablatio
 | `--exclude <GLOB>` | `[]` | 可重复传入的 POSIX Glob 强制排除模式。 |
 | `--no-sanitize` | `False` | 关闭默认的本地路径、算力挂载点、IP 与 API 密钥脱敏。 |
 | `--dry-run` | `False` | 仅在内存中扫描统计，通过 Rich 打印分类看板与 Top 5 Token 大户文件，不写磁盘。 |
-| `-c, --copy` | `False` | 打包落盘后将全文复制到系统剪贴板（无图形界面服务器自动优雅降级，不报错中断）。 |
+| `-c, --copy` | `False` | 写入文件后复制全文。单独一行显示复制成功、剪贴板不可用或预演时跳过。剪贴板不可用时仍会保留已写入的文件。 |
 | `-v, -V, --version` | `False` | 打印 `paperpack 0.1.0` 并以状态码 `0` 退出。 |
 
 ---

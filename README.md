@@ -145,7 +145,7 @@ Built-in HARD_IGNORE (.git, .venv, __pycache__) > --exclude > --include > .paper
 | `--exclude <GLOB>` | `[]` | Repeatable POSIX glob veto filter. |
 | `--no-sanitize` | `False` | Disable automatic host path, compute mount, IP, and API secret redaction. |
 | `--dry-run` | `False` | Print Rich category distribution & Top 5 heaviest packed files without writing to disk. |
-| `-c, --copy` | `False` | Copy generated bundle to system clipboard after writing (graceful fallback on headless servers). |
+| `-c, --copy` | `False` | Copy after writing. A separate line reports whether copying succeeded, failed or was skipped in dry-run mode. The saved bundle remains available if the clipboard is unavailable. |
 | `-v, -V, --version` | `False` | Print `paperpack 0.1.0` and exit. |
 
 ---
