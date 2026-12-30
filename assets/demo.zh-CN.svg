@@ -1,31 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="364" viewBox="0 0 960 364" xml:lang="zh-CN" role="img" aria-labelledby="title">
-<title id="title">paperpack · 单个 CSV · 离线估算词元数</title>
-<defs>
-<linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
-<stop stop-color="#101d31"/><stop offset="1" stop-color="#0a1221"/>
-</linearGradient>
-<radialGradient id="light" cx="0.75" cy="0.25" r="0.8">
-<stop stop-color="#efbe75" stop-opacity=".13"/><stop offset="1" stop-color="#efbe75" stop-opacity="0"/>
-</radialGradient>
-</defs>
-<rect x="0.5" y="0.5" width="959" height="363" rx="18" fill="url(#base)" stroke="#314257"/>
-<rect x="1" y="1" width="958" height="362" rx="18" fill="url(#light)" stroke="none"/>
-<rect x="19" y="17" width="922" height="329" rx="12" fill="#080f1b" stroke="#314257"/>
-<circle cx="42" cy="40" r="5" fill="#ff917d" stroke="none"/>
-<circle cx="60" cy="40" r="5" fill="#f5ce7b" stroke="none"/>
-<circle cx="78" cy="40" r="5" fill="#5dd9ab" stroke="none"/>
-<text x="107" y="45" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" fill="#aec3db" text-anchor="start" font-weight="650">单个 CSV · 离线估算词元数</text>
-<text x="918" y="45" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#efbe75" text-anchor="end" font-weight="650">终端输出节选</text>
-<path d="M20 61H940" fill="none" stroke="#314257" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<g xml:space="preserve">
-<text x="42" y="96" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#efbe75" text-anchor="start" font-weight="650">$ paperpack examples/demo --max-tokens 4000 --strict-budget -o context.md</text>
-<rect x="814" y="76" width="104" height="27" rx="6" fill="#68e4bb" stroke="none" fill-opacity=".13"/>
-<text x="866" y="95" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="15" fill="#68e4bb" text-anchor="middle" font-weight="650">退出码 0</text>
-<text x="42" y="130" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ Profile: paper | Format: md | Counter: offline-heuristic                 │</text>
-<text x="42" y="164" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ Tokens: 15 raw -&gt; 737 final (0.0% content reduction) | Sanitized: 0 hits │</text>
-<text x="42" y="198" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ Budget (strict): 4,000 | 3,263 left | 0 truncated, 0 omitted             │</text>
-<text x="42" y="232" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ Status: Written -&gt; context.md                                            │</text>
-<text x="42" y="266" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ Category         │ Files │ Raw Size │ Raw Tokens │ Packed Tokens │</text>
-<text x="42" y="300" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ EXPERIMENT_LOG   │     1 │     33 B │         15 │            34 │</text>
-</g>
+<svg xml:lang="zh-CN" xmlns="http://www.w3.org/2000/svg" width="960" height="364" viewBox="0 0 960 364" role="img" aria-labelledby="title desc" font-family="Arial,'Helvetica Neue','Microsoft YaHei','Noto Sans CJK SC',sans-serif">
+<title id="title">严格预算</title>
+<desc id="desc">paperpack examples/demo --max-tokens 4000 --strict-budget -o context.md
+Tokens: 15 raw -&gt; 737 final
+Budget (strict): 4,000 | 3,263 left | 0 truncated, 0 omitted
+Status: Written -&gt; context.md
+paperpack examples/demo --dry-run --max-tokens 500 --strict-budget
+Smallest document tried: 703 tokens, limit: 500.</desc>
+<rect x="0" y="0" width="960" height="364" rx="0" fill="#272922"/>
+<text x="35" y="40" font-size="15" fill="#e8d494" font-weight="700" font-family="Consolas,Menlo,'Liberation Mono','Microsoft YaHei',monospace" letter-spacing="0.9">离线启发式估算</text>
+<text x="918" y="40" font-size="17" fill="#fff8e8" font-weight="600" text-anchor="end" font-family="Consolas,Menlo,'Liberation Mono','Microsoft YaHei',monospace">EXPERIMENT_LOG</text>
+<text x="34" y="83" font-size="19" fill="#fff8e8" font-weight="600" font-family="Consolas,Menlo,'Liberation Mono','Microsoft YaHei',monospace">$ paperpack examples/demo --max-tokens 4000 --strict-budget -o context.md</text>
+<text x="36" y="131" font-size="22" fill="#e8d494" font-weight="700" font-family="Consolas,Menlo,'Liberation Mono','Microsoft YaHei',monospace">737 final</text>
+<text x="917" y="131" font-size="22" fill="#fff8e8" font-weight="600" text-anchor="end" font-family="Consolas,Menlo,'Liberation Mono','Microsoft YaHei',monospace">3,263 left</text>
+<rect x="35" y="151" width="883" height="18" rx="3" fill="#595a4c"/>
+<rect x="35" y="151" width="162.69" height="18" rx="3" fill="#e8d494"/>
+<text x="35" y="207" font-size="18" fill="#fff8e8" font-weight="500" font-family="Consolas,Menlo,'Liberation Mono','Microsoft YaHei',monospace">Status: Written -&gt; context.md</text>
+<text x="916" y="207" font-size="17" fill="#e8d494" font-weight="700" text-anchor="end" font-family="Consolas,Menlo,'Liberation Mono','Microsoft YaHei',monospace">EXIT 0</text>
+<path d="M35 233L917 233" fill="none" stroke="#9d9469" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="0.56"/>
+<text x="35" y="275" font-size="19" fill="#fff8e8" font-weight="600" font-family="Consolas,Menlo,'Liberation Mono','Microsoft YaHei',monospace">$ paperpack examples/demo --dry-run --max-tokens 500 --strict-budget</text>
+<text x="35" y="321" font-size="19" fill="#feb48d" font-weight="600" font-family="Consolas,Menlo,'Liberation Mono','Microsoft YaHei',monospace">Smallest document tried: 703 tokens, limit: 500.</text>
+<text x="916" y="321" font-size="17" fill="#feb48d" font-weight="700" text-anchor="end" font-family="Consolas,Menlo,'Liberation Mono','Microsoft YaHei',monospace">EXIT 1</text>
 </svg>

@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="assets/banner.zh-CN.svg" width="960" alt="paperpack · 压缩日志，保留最佳轮次">
+<img src="assets/banner.zh-CN.svg" width="100%" alt="paperpack · 验证损失在第二轮达到最低值，随后回升">
 
-**把代码、配置和实验摘要整理成一份便于审阅的上下文文件。**
-
-<img src="assets/badges.zh-CN.svg" height="22" alt="paperpack 0.1.0 · Python · Typer + Rich + PyYAML · Ruff">
+**把研究代码、配置和指标摘要整理成便于审阅的 Markdown 或 XML，并核对整份报告的词元开销。**
 
 [English](README.md) · **简体中文** · [CI](https://github.com/llwwx/paperpack/actions/workflows/ci.yml) · [许可](LICENSE)
 
 [为什么需要 paperpack？](#为什么需要-paperpack) · [快速上手](#快速上手) · [解读结果](#解读结果) · [输入、输出与退出码](#输入输出与退出码) · [发布前验证](#发布前验证)
 
 </div>
+
+最后一轮往往不是唯一值得分享的记录。先把损失曲线压缩为摘要，再查看剩余预算，决定能否把整份报告加入提示词。
 
 ## 快速上手
 
@@ -35,15 +35,13 @@ paperpack examples/demo --max-tokens 4000 --strict-budget -o context.md
 
 训练日志可能占满提示词预算，只截取最后几行又会丢失最佳轮次。Notebook 输出和二进制权重还会挤占关键代码的位置。打包后可一并核对选中的文件、摘要和省略项。
 
-<p align="center">
-  <img src="assets/concept.zh-CN.svg" width="960" alt="只看最后一行会漏掉最佳验证结果">
-</p>
+<img src="assets/concept.zh-CN.svg" width="100%" alt="验证损失在第二轮达到最低值，随后回升">
+
+这份小文件展示如何**筛选关键信息**。摘要保留验证损失最小值，整份文档的预算还需覆盖目录树和报告标题。
 
 [大规模合成日志示例与历史压缩统计](docs/benchmark.zh-CN.md) · [完整架构说明](ARCHITECTURE.md)
 
-<p align="center">
-  <img src="assets/demo.zh-CN.svg" width="960" alt="单个 CSV · 离线估算词元数">
-</p>
+<img src="assets/demo.zh-CN.svg" width="100%" alt="预算 4,000 词元时写入 context.md，500 词元试跑退出 1">
 
 图中 CSV 使用 LF 换行，计数器为离线启发式估算，未安装可选分词器。不同输入和计数方式会改变结果。这个小样例中，报告标题本身就比 CSV 消耗更多词元。
 
@@ -174,6 +172,8 @@ paperpack . --include "models/**" --include "configs/**" --include "runs/ablatio
 [提交问题](https://github.com/llwwx/paperpack/issues) · [MIT 许可证](LICENSE)
 
 ## 发布前验证
+
+<img src="assets/badges.zh-CN.svg" height="22" alt="paperpack 0.1.0 · Python · Typer + Rich + PyYAML · Ruff">
 
 在独立环境中，从干净的仓库根目录运行。完整平台组合见 [CI 配置](.github/workflows/ci.yml)。
 

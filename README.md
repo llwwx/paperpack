@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="assets/banner.svg" width="960" alt="paperpack · Keep the best epoch in a small context">
+<img src="assets/banner.svg" width="100%" alt="paperpack · Validation loss reaches its minimum at epoch two before rising again">
 
-**Pack code, configurations and experiment summaries into a reviewable context file.**
-
-<img src="assets/badges.svg" height="22" alt="paperpack 0.1.0 · Python · Typer + Rich + PyYAML · Ruff">
+**Bundle research code, configs and metric summaries for review while checking the token cost of the complete Markdown or XML report.**
 
 **English** · [简体中文](README.zh-CN.md) · [CI](https://github.com/llwwx/paperpack/actions/workflows/ci.yml) · [License](LICENSE)
 
 [Why paperpack?](#why-paperpack) · [Quick start](#quick-start) · [Reading the result](#reading-the-result) · [Input, output and exit codes](#input-output-and-exit-codes) · [Release checks](#release-checks)
 
 </div>
+
+The last epoch is rarely the only row worth sharing. Pack a loss curve into a short summary, then inspect the remaining context before attaching the report to a prompt.
 
 ## Quick start
 
@@ -35,17 +35,15 @@ With the offline heuristic this bundle costs **737 tokens**, including the direc
 
 A training CSV can exceed the entire prompt budget. Copying only its tail hides the best epoch. Notebook outputs and binary checkpoints also compete with the files a reviewer needs. Inspect the chosen files, summaries and omissions together.
 
-<p align="center">
-  <img src="assets/concept.svg" width="960" alt="The final row can hide the best validation result">
-</p>
+<img src="assets/concept.svg" width="100%" alt="Validation loss reaches its minimum at epoch two before rising again">
+
+This tiny file illustrates how **selection** works. Its summary retains the best validation loss, while the full budget also covers the tree and the report headings.
 
 [Larger synthetic example and previously documented token counts](docs/benchmark.md) · [Architecture](ARCHITECTURE.md)
 
-<p align="center">
-  <img src="assets/demo.svg" width="960" alt="One CSV · offline token estimate">
-</p>
+<img src="assets/demo.svg" width="100%" alt="The 4,000-token run writes context.md and the 500-token preview exits 1">
 
-The screenshot uses LF newlines, the offline heuristic and no optional tokenizer. Token counts vary with the counter and input. For this tiny file the report headings cost more tokens than the CSV.
+The terminal excerpt uses a CSV with LF line endings and the offline heuristic, with no optional tokenizer installed. Token counts vary with the counter and input. For this tiny file the report headings cost more tokens than the CSV.
 
 ## Reading the result
 
@@ -174,6 +172,8 @@ Share a redacted minimal directory, command and expected output. Install `python
 [Report an issue](https://github.com/llwwx/paperpack/issues) · [MIT License](LICENSE)
 
 ## Release checks
+
+<img src="assets/badges.svg" height="22" alt="paperpack 0.1.0 · Python · Typer + Rich + PyYAML · Ruff">
 
 Run from a fresh checkout in an isolated environment. See the [workflow](.github/workflows/ci.yml) for the full platform matrix.
 
