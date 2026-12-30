@@ -90,6 +90,7 @@ class PackConfig:
     dry_run: bool = False
     copy_to_clipboard: bool = False
     max_file_read_bytes: int = 2 * 1024 * 1024
+    strict_budget: bool = False
 
     @property
     def sanitize_enabled(self) -> bool:
@@ -205,8 +206,7 @@ class TokenReport:
         """Fraction of raw text tokens reduced in packed content ([0.0, 1.0])."""
         if self.raw_tokens <= 0:
             return 0.0
-        target = self.content_packed_tokens if self.content_packed_tokens > 0 else self.packed_tokens
-        ratio = 1.0 - (target / self.raw_tokens)
+        ratio = 1.0 - (self.content_packed_tokens / self.raw_tokens)
         return max(0.0, min(1.0, ratio))
 
     @property

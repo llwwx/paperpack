@@ -9,6 +9,7 @@ import typer
 from rich.console import Console
 
 from paperpack import __version__
+from paperpack.budget import BudgetExceeded, fit_document
 from paperpack.models import (
     FileCategory,
     OutputFormat,
@@ -21,13 +22,11 @@ from paperpack.models import (
 from paperpack.processors import collect_repo_tex_citations, dispatch_process_file
 from paperpack.renderers.writer import (
     print_summary_panel,
-    render_pack_result,
     write_output_atomic,
 )
 from paperpack.sanitizer import Sanitizer
 from paperpack.scanner import build_directory_tree, scan_repository
 from paperpack.token_counter import (
-    apply_content_token_budget,
     estimate_scanned_raw_tokens,
     get_token_counter,
     summarize_tokens,
@@ -97,6 +96,8 @@ def resolve_default_output_path(
 
 def execute_pack(config: PackConfig) -> PackResult:
     """Execute the full deterministic `scanner -> processors -> sanitizer -> token_counter -> writer` pipeline."""
+    if config.strict_budget and (config.max_tokens is None or config.max_tokens < 500):
+        raise ValueError("strict_budget requires max_tokens >= 500")
     scan_res = scan_repository(config)
     sanitizer = Sanitizer(repo_root=scan_res.repo_root, enabled=config.sanitize_enabled)
     counter = get_token_counter(prefer_tiktoken=True)
@@ -149,37 +150,12 @@ def execute_pack(config: PackConfig) -> PackResult:
         aggregated_artifacts=scan_res.aggregated_artifacts,
     )
 
-    # Reserve structural overhead (~15% of budget, clamped reasonably) when `--max-tokens` is active
-    overhead_reserve = 0
-    if config.max_tokens is not None:
-        tree_tokens = counter.count(refreshed_tree)
-        overhead_reserve = min(int(config.max_tokens * 0.25), max(160, tree_tokens + 180))
-
-    (
-        experiment_files,
-        code_and_config_files,
-        omitted_paths,
-        truncated_count,
-        omitted_count,
-        budget_exceeded,
-    ) = apply_content_token_budget(
-        experiment_files,
-        code_and_config_files,
-        max_tokens=config.max_tokens,
-        overhead_reserve=overhead_reserve,
-        profile=config.profile,
-        counter=counter,
-    )
-
     token_report = summarize_tokens(
         scan_res.scanned_files,
         experiment_files,
         code_and_config_files,
         counter=counter,
         max_tokens_budget=config.max_tokens,
-        budget_exceeded=budget_exceeded,
-        files_truncated_by_budget=truncated_count,
-        files_omitted_by_budget=omitted_count,
     )
 
     result = PackResult(
@@ -196,14 +172,9 @@ def execute_pack(config: PackConfig) -> PackResult:
         category_counts=refreshed_counts,
         category_bytes=refreshed_bytes,
         skipped_symlinks=scan_res.skipped_symlinks,
-        omitted_by_budget=omitted_paths,
     )
 
-    # First pass render -> measure exact final document tokens -> sync Section 2 report
-    draft_output = render_pack_result(result)
-    result.token_report.packed_tokens = counter.count(draft_output)
-    result.rendered_output = render_pack_result(result)
-    return result
+    return fit_document(result, counter)
 
 
 @app.command()
@@ -226,8 +197,14 @@ def pack_command(
     ] = Profile.PAPER,
     max_tokens: Annotated[
         int | None,
-        typer.Option("--max-tokens", help="Optional upper token budget (>= 500)."),
+        typer.Option("--max-tokens", help="Content planning target (>= 500). Add --strict-budget to cap the document."),
     ] = None,
+    strict_budget: Annotated[
+        bool,
+        typer.Option(
+            "--strict-budget", help="Count the whole rendered bundle. Exit 1 without writing if it cannot fit."
+        ),
+    ] = False,
     no_sanitize: Annotated[
         bool,
         typer.Option("--no-sanitize", help="Disable automatic path, IP, and secret sanitization."),
@@ -279,7 +256,11 @@ def pack_command(
         err_console.print("[bold red]Error:[/bold red] `--max-tokens` must be >= 500.")
         raise typer.Exit(code=2)
 
-    target_output = None if dry_run and output is None else resolve_default_output_path(output, profile, output_format)
+    if strict_budget and max_tokens is None:
+        err_console.print("[bold red]Error:[/bold red] --strict-budget requires --max-tokens.")
+        raise typer.Exit(code=2)
+
+    target_output = resolve_default_output_path(output, profile, output_format)
 
     config = PackConfig(
         repo_path=repo_path,
@@ -287,6 +268,7 @@ def pack_command(
         output_format=output_format,
         profile=profile,
         max_tokens=max_tokens,
+        strict_budget=strict_budget,
         no_sanitize=no_sanitize,
         include_patterns=tuple(include or ()),
         exclude_patterns=tuple(exclude or ()),
@@ -296,6 +278,9 @@ def pack_command(
 
     try:
         result = execute_pack(config)
+    except BudgetExceeded as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1) from exc
     except OSError as exc:
         err_console.print(f"[bold red]Filesystem Error:[/bold red] {exc}")
         raise typer.Exit(code=3) from exc
@@ -305,7 +290,6 @@ def pack_command(
         print_summary_panel(result, console=out_console, written_path=None, clipboard_note=clip_note)
         return
 
-    assert target_output is not None
     try:
         write_output_atomic(result.rendered_output, target_output)
     except OSError as exc:

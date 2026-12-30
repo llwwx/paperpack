@@ -45,7 +45,7 @@ Stage 1–3 冻结以下核心枚举与 `dataclass`（均配备完整类型注�
   - `CONFIG_AND_PAPER = "CONFIG_AND_PAPER"`
 - `MetricDirection(str, Enum)`: `MIN = "MIN"`, `MAX = "MAX"`, `UNKNOWN = "UNKNOWN"`
 - `BudgetAction(str, Enum)`: `KEPT = "KEPT"`, `FOLDED = "FOLDED"`, `CONDENSED = "CONDENSED"`, `TRUNCATED_SAFE = "TRUNCATED_SAFE"`, `TRUNCATED_BY_BUDGET = "TRUNCATED_BY_BUDGET"`, `OMITTED_BY_BUDGET = "OMITTED_BY_BUDGET"`, `MANIFEST_ONLY = "MANIFEST_ONLY"`
-- `PackConfig`: 封装 CLI 归一化参数（`repo_path: Path`, `output_path: Path | None`, `output_format: OutputFormat`, `profile: Profile`, `max_tokens: int | None`, `no_sanitize: bool`, `include_patterns: tuple[str, ...]`, `exclude_patterns: tuple[str, ...]`, `dry_run: bool`, `max_file_read_bytes: int`）。
+- `PackConfig`: 封装 CLI 归一化参数（`repo_path: Path`, `output_path: Path | None`, `output_format: OutputFormat`, `profile: Profile`, `max_tokens: int | None`, `no_sanitize: bool`, `include_patterns: tuple[str, ...]`, `exclude_patterns: tuple[str, ...]`, `dry_run: bool`, `max_file_read_bytes: int`, `strict_budget: bool`）。
 - `ScannedFile`: `rel_path: str`, `abs_path: Path`, `category: FileCategory`, `size_bytes: int`, `extension: str`, `is_binary: bool`, `raw_text: str | None`, `was_size_truncated: bool`, `encoding_used: str | None`。
 - `ArtifactEntry`: `rel_path: str`, `size_bytes: int`, `extension: str`, `artifact_kind: str`, `is_model_weight: bool`, `is_empty_warning: bool`（含 `size_human` 属性）。
 - `ArtifactGroup`: `dir_posix: str`, `extension: str`, `pattern_display: str`, `file_count: int`, `total_bytes: int`, `artifact_kind: str`, `is_model_weight: bool`, `empty_file_count: int`（提供形如 `data/patches/*.npy (1,200 files, 4.80 GB)` 的 `summary_line`）。
@@ -120,13 +120,15 @@ paperpack [OPTIONS] [REPO_PATH]
 
 ### 2.2 `--max-tokens` 预算超限时的确定性降级顺序
 
-当传入 `--max-tokens M` 且初步打包总 Token 超出 `M` 时，固定保留前 4 个结构化导航段落（上限占用 `15% * M`，超长目录树自动折叠同质子目录），剩余预算按当前 Profile 的**从低优到高优逐级裁剪（先驱逐低优层，同层内按 `packed_tokens` 从大到小降级/截断）**：
+仅传入 `--max-tokens M` 时，按目录树估算结构开销，最多预留预算的四分之一。剩余预算按场景优先裁剪低优先级内容，同级先处理词元数更多的文件，再按路径排序。
 
-- `paper` 裁剪顺序（先裁最左）：`BOILERPLATE_CODE`（降为 1 行签名清单） $\rightarrow$ `.bib` $\rightarrow$ `README.md` 尾部 $\rightarrow$ 次要 `CORE_CODE`（按 AST 折叠辅助方法，保留 `forward`/`loss`） $\rightarrow$ 超大配置文件 $\rightarrow$ **最后保底保留 `Condensed Experiment Results` 与 `.tex` 实验表格**。
-- `debug` 裁剪顺序（先裁最左）：`.tex`/`.bib` $\rightarrow$ `README.md` $\rightarrow$ 未在 Traceback 中出现的 `BOILERPLATE_CODE` $\rightarrow$ 未在 Traceback 中出现的 `CORE_CODE` $\rightarrow$ **最后保底保留 `.log` 异常栈、`NaN` 实验表快照、环境依赖文件与实验配置**。
-- `full` 裁剪顺序（先裁最左）：`.bib`/`.tex` $\rightarrow$ `BOILERPLATE_CODE` $\rightarrow$ 大型 `CONFIG` $\rightarrow$ `CORE_CODE` $\rightarrow$ `Condensed Experiment Results`。
+- `paper` 先处理样板代码、参考文献、说明文档、核心代码，再处理配置与论文和实验日志。
+- `debug` 先处理参考文献和 TeX 文件、说明文档、样板代码、核心代码，再处理配置和日志。
+- `full` 先处理参考文献和 TeX 文件、样板代码、配置与论文，再处理核心代码和实验日志。
 
-任何因预算被截断或移除正文的文件，其 `BudgetAction` 必须标记为 `TRUNCATED_BY_BUDGET` 或 `OMITTED_BY_BUDGET`，并在 `Repository Summary & Token Report` 与 `Directory Tree` 中显式列出，严禁静默丢失。
+同时开启 `--strict-budget` 时，`budget.fit_document` 复用同一次扫描、原始统计和脱敏后的正文。它对整个 Markdown 或 XML 文档计数，按超出的词元数回收正文额度，最多生成九个候选版本。必要时尝试仅保留元数据。若实测仍超限，抛出 `BudgetExceeded`，CLI 在任何写入和复制之前返回 1。计数针对所选本地后端，模型实际使用量可能不同。
+
+保留但遭截断的正文带有 `TRUNCATED_BY_BUDGET` 标记。完整省略清单在 `PackResult.omitted_by_budget`，Markdown 最多预览前 20 项。摘要中的 `packed_tokens` 记录最终文档词元数，`budget_exceeded` 记录正文是否经历裁剪。
 
 ---
 

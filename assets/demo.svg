@@ -18,13 +18,14 @@
 <text x="918" y="45" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#efbe75" text-anchor="end" font-weight="650">CLI output · excerpt</text>
 <path d="M20 61H940" fill="none" stroke="#314257" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
 <g xml:space="preserve">
-<text x="42" y="96" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#efbe75" text-anchor="start" font-weight="650">$ paperpack demo --profile paper --max-tokens 4000 -o context.md</text>
+<text x="42" y="96" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#efbe75" text-anchor="start" font-weight="650">$ paperpack examples/demo --max-tokens 4000 --strict-budget -o context.md</text>
 <rect x="814" y="76" width="104" height="27" rx="6" fill="#68e4bb" stroke="none" fill-opacity=".13"/>
 <text x="866" y="95" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="15" fill="#68e4bb" text-anchor="middle" font-weight="650">exit 0</text>
 <text x="42" y="130" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ Profile: paper | Format: md | Counter: offline-heuristic                 │</text>
-<text x="42" y="164" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ Tokens: 15 raw -&gt; 727 final (0.0% content reduction) | Sanitized: 0 hits │</text>
-<text x="42" y="198" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ Status: Written -&gt; context.md                                            │</text>
-<text x="42" y="232" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ Category         │ Files │ Raw Size │ Raw Tokens │ Packed Tokens │</text>
-<text x="42" y="266" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ EXPERIMENT_LOG   │     1 │     33 B │         15 │            34 │</text>
+<text x="42" y="164" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ Tokens: 15 raw -&gt; 737 final (0.0% content reduction) | Sanitized: 0 hits │</text>
+<text x="42" y="198" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ Budget (strict): 4,000 | 3,263 left | 0 truncated, 0 omitted             │</text>
+<text x="42" y="232" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ Status: Written -&gt; context.md                                            │</text>
+<text x="42" y="266" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ Category         │ Files │ Raw Size │ Raw Tokens │ Packed Tokens │</text>
+<text x="42" y="300" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">│ EXPERIMENT_LOG   │     1 │     33 B │         15 │            34 │</text>
 </g>
 </svg>

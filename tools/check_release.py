@@ -59,6 +59,7 @@ def check_archives(dist: Path) -> None:
     with tarfile.open(source, "r:gz") as archive:
         files = {m.name.partition("/")[2]: m for m in archive if m.isfile()}
         resources = [ROOT / name for name in GUIDES]
+        resources.append(ROOT / "examples/demo/metrics.csv")
         resources.extend(p for p in (ROOT / "assets").rglob("*") if p.is_file())
         for path in resources:
             key = path.relative_to(ROOT).as_posix()

@@ -144,13 +144,11 @@ def render_markdown(result: PackResult) -> str:
 
     budget_str = "unlimited"
     if tr.max_tokens_budget is not None:
-        if tr.budget_exceeded:
-            budget_str = (
-                f"{tr.max_tokens_budget:,} tokens (budget enforced: "
-                f"{tr.files_truncated_by_budget} truncated, {tr.files_omitted_by_budget} omitted)"
-            )
-        else:
-            budget_str = f"{tr.max_tokens_budget:,} tokens (within budget)"
+        mode = "strict document cap" if cfg.strict_budget else "planning target"
+        budget_str = (
+            f"{tr.max_tokens_budget:,} tokens ({mode}, "
+            f"{tr.files_truncated_by_budget} truncated, {tr.files_omitted_by_budget} omitted)"
+        )
 
     lines: list[str] = [
         "# Paperpack Repository Context",
@@ -500,6 +498,15 @@ def print_summary_panel(
     if clipboard_note:
         mode_banner = f"{mode_banner} | {clipboard_note}"
 
+    budget_note = ""
+    if tr.max_tokens_budget is not None:
+        mode = "strict" if cfg.strict_budget else "target"
+        delta = tr.max_tokens_budget - tr.packed_tokens
+        margin = f"{delta:,} left" if delta >= 0 else f"{-delta:,} over"
+        budget_note = (
+            f"Budget ({mode}): {tr.max_tokens_budget:,} | {margin} | "
+            f"{tr.files_truncated_by_budget} truncated, {tr.files_omitted_by_budget} omitted\n"
+        )
     header_info = (
         f"Profile: [bold]{cfg.profile.value}[/bold] | "
         f"Format: [bold]{cfg.output_format.value}[/bold] | "
@@ -507,7 +514,7 @@ def print_summary_panel(
         f"Tokens: [bold]{tr.raw_tokens:,}[/bold] raw -> [bold]{tr.packed_tokens:,}[/bold] final "
         f"({tr.compression_ratio * 100.0:.1f}% content reduction) | "
         f"Sanitized: [bold]{ss.total:,}[/bold] hits\n"
-        f"Status: {mode_banner}"
+        f"{budget_note}Status: {mode_banner}"
     )
     out_console.print(Panel(header_info, title=f"paperpack v{__version__}", expand=False))
     out_console.print(table)

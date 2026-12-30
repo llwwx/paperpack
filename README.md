@@ -12,6 +12,25 @@
 
 </div>
 
+## Quick start
+
+**One minute with Python 3.10+** · Find the best validation epoch and keep the whole report within a 4,000-token estimate. The bundled [CSV](examples/demo/metrics.csv) records losses of `0.4`, `0.2` and `0.3`.
+
+```bash
+git clone https://github.com/llwwx/paperpack.git
+cd paperpack
+python -m pip install .
+paperpack examples/demo --max-tokens 4000 --strict-budget -o context.md
+```
+
+Open `context.md` and look for this line.
+
+```text
+# Metric Extrema: val_loss: best=0.2 (MIN @ epoch=2)
+```
+
+With the offline heuristic this bundle costs **737 tokens**, including the directory tree and report. Strict mode exits `1` before writing or copying if it cannot fit. Counters vary by model. Leave room for your prompt and review redactions before sharing.
+
 ## Why paperpack?
 
 A training CSV can exceed the entire prompt budget. Copying only its tail hides the best epoch. Notebook outputs and binary checkpoints also compete with the files a reviewer needs. Inspect the chosen files, summaries and omissions together.
@@ -19,24 +38,6 @@ A training CSV can exceed the entire prompt budget. Copying only its tail hides 
 <p align="center">
   <img src="assets/concept.svg" width="960" alt="The final row can hide the best validation result">
 </p>
-
-## Quick start
-
-```bash
-git clone https://github.com/llwwx/paperpack.git
-cd paperpack
-python -m pip install .
-```
-Create a tiny three-epoch experiment from the clone root:
-```bash
-python -c "from pathlib import Path; p=Path('demo'); p.mkdir(exist_ok=True); (p/'metrics.csv').write_bytes(b'epoch,val_loss\n1,0.4\n2,0.2\n3,0.3\n')"
-paperpack demo --profile paper --max-tokens 4000 -o context.md
-```
-
-Open `context.md` to inspect the actual extracted optimum:
-```text
-# Metric Extrema: val_loss: best=0.2 (MIN @ epoch=2)
-```
 
 [Larger synthetic example and previously documented token counts](docs/benchmark.md) · [Architecture](ARCHITECTURE.md)
 
@@ -48,7 +49,17 @@ The screenshot uses LF newlines, the offline heuristic and no optional tokenizer
 
 ## Reading the result
 
-The paper profile places the CSV in `EXPERIMENT_LOG`. It summarizes the minimum validation loss with its epoch. A token budget describes the request to the packer. Check the final report size before passing it to a model.
+The paper profile places the CSV in `EXPERIMENT_LOG`. Its summary costs 34 tokens. The terminal shows the remaining 3,263 tokens after counting the entire document.
+
+### Preview a small budget
+
+```bash
+paperpack examples/demo --dry-run --max-tokens 500 --strict-budget
+```
+
+The offline heuristic reports `Smallest document tried: 703 tokens, limit: 500.` and exits `1`. Use a larger budget or narrow the scan with `--exclude`. Without `--strict-budget`, `--max-tokens` is a planning target and an overrun still exits `0`.
+
+Strict mode retries from the original sanitized files in profile order. It counts each rendered candidate, including XML escaping, file headings, the tree and artifact manifest. A tight limit can leave only metadata. Check the omitted and truncated counts even on success. The bounded search does not guarantee the largest possible excerpt. Python callers can catch `paperpack.budget.BudgetExceeded` and read `measured`, `limit` and `backend`.
 
 ```python
 from pathlib import Path
@@ -60,14 +71,15 @@ from paperpack.models import PackConfig
 with TemporaryDirectory() as folder:
     root = Path(folder)
     (root / "metrics.csv").write_bytes(b"epoch,val_loss\n1,0.4\n2,0.2\n3,0.3\n")
-    report = execute_pack(PackConfig(repo_path=root, max_tokens=4000))
+    report = execute_pack(PackConfig(repo_path=root, max_tokens=4000, strict_budget=True))
+    assert report.token_report.packed_tokens <= 4000
     assert "best=0.2 (MIN @ epoch=2)" in report.rendered_output
 ```
 
 After installing the package, this command can gate a CI job.
 
 ```bash
-python -m pytest tests/test_metric_context.py
+python -m pytest tests/test_metric_context.py tests/test_document_budget.py
 ```
 
 ## Input, output and exit codes
@@ -76,14 +88,15 @@ python -m pytest tests/test_metric_context.py
 | --- | --- |
 | `repo_path` | Supply an existing directory. Keep the output outside it for repeat runs. |
 | `--max-tokens` | Use an integer budget of at least 500. Review truncation in the output. |
+| `--strict-budget` | Requires `--max-tokens`. Applies to previews and writes with the selected offline counter. |
 | `--dry-run` / `-o` | Preview before writing. Review for sensitive content even when sanitizing. |
 
-`0` packed or previewed · `2` invalid arguments or input path · `3` processing or writing error.
+`0` packed or previewed · `1` strict budget exceeded · `2` invalid arguments or input path · `3` processing or writing error.
 
 Example configuration values, represented as JSON. The default output is Markdown.
 
 ```json
-{"profile": "paper", "max_tokens": 4000, "dry_run": false}
+{"profile": "paper", "max_tokens": 4000, "strict_budget": true, "dry_run": false}
 ```
 
 ## Workflows
@@ -126,7 +139,8 @@ Built-in HARD_IGNORE (.git, .venv, __pycache__) > --exclude > --include > .paper
 | `-o, --output <PATH>` | `./paperpack_<profile>.<format>` | Output bundle path (written atomically; automatically excluded from self-scanning). |
 | `-p, --profile <MODE>` | `paper` | Scenario strategy: `paper`, `debug`, or `full`. |
 | `-f, --format <FMT>` | `md` | Output format: `md` (dynamic collision-safe code fences) or `xml` (XML 1.0 CDATA-validated). |
-| `--max-tokens <INT>` | `None` | Enforce deterministic profile-prioritized token budget (`>= 500`). |
+| `--max-tokens <INT>` | `None` | Set a profile-prioritized token target (`>= 500`). |
+| `--strict-budget` | `False` | Count the final Markdown or XML bundle and reject overruns before output. |
 | `--include <GLOB>` | `[]` | Repeatable POSIX glob filter (penetrates `.gitignore` & `.paperpackignore`). |
 | `--exclude <GLOB>` | `[]` | Repeatable POSIX glob veto filter. |
 | `--no-sanitize` | `False` | Disable automatic host path, compute mount, IP, and API secret redaction. |
@@ -151,7 +165,7 @@ For full internal design specifications, see [`ARCHITECTURE.md`](./ARCHITECTURE.
 
 ## Scope & troubleshooting
 
-Rule-based redaction is not guaranteed anonymization or secret removal; review the bundle before sharing. Token budgeting is estimated, and structural overhead may exceed a tiny budget. Use targeted `--include` for ignored experiments and inspect `--dry-run` first.
+Rule-based redaction can miss secrets. Review the bundle before sharing. Token estimates cover the bundle alone. Structural overhead may exceed a tiny budget. Use targeted `--include` for ignored experiments and inspect `--dry-run` first.
 
 ## Contributing
 

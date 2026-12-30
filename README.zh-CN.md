@@ -12,6 +12,25 @@
 
 </div>
 
+## 快速上手
+
+**用 Python 3.10+ 在一分钟内试跑** · 找到验证损失最低的轮次，并把整份报告的估算词元数控制在 4,000 以内。仓库自带的 [CSV](examples/demo/metrics.csv) 记录了三轮损失 `0.4`、`0.2` 和 `0.3`。
+
+```bash
+git clone https://github.com/llwwx/paperpack.git
+cd paperpack
+python -m pip install .
+paperpack examples/demo --max-tokens 4000 --strict-budget -o context.md
+```
+
+打开 `context.md`，可看到这一行。
+
+```text
+# Metric Extrema: val_loss: best=0.2 (MIN @ epoch=2)
+```
+
+按离线启发式计数，含目录树和报告在内的整份文档占 **737 个词元**。严格模式无法满足预算时返回 `1`，不写文件，也不复制到剪贴板。不同模型的计数可能不同，请为提示词预留空间，分享前复核脱敏结果。
+
 ## 为什么需要 paperpack？
 
 训练日志可能占满提示词预算，只截取最后几行又会丢失最佳轮次。Notebook 输出和二进制权重还会挤占关键代码的位置。打包后可一并核对选中的文件、摘要和省略项。
@@ -19,24 +38,6 @@
 <p align="center">
   <img src="assets/concept.zh-CN.svg" width="960" alt="只看最后一行会漏掉最佳验证结果">
 </p>
-
-## 快速上手
-
-```bash
-git clone https://github.com/llwwx/paperpack.git
-cd paperpack
-python -m pip install .
-```
-在仓库根目录新建一个演示目录，生成 3 轮实验日志：
-```bash
-python -c "from pathlib import Path; p=Path('demo'); p.mkdir(exist_ok=True); (p/'metrics.csv').write_bytes(b'epoch,val_loss\n1,0.4\n2,0.2\n3,0.3\n')"
-paperpack demo --profile paper --max-tokens 4000 -o context.md
-```
-
-打开 `context.md`，可见真实运行中提取的极值记录：
-```text
-# Metric Extrema: val_loss: best=0.2 (MIN @ epoch=2)
-```
 
 [大规模合成日志示例与历史压缩统计](docs/benchmark.zh-CN.md) · [完整架构说明](ARCHITECTURE.md)
 
@@ -48,7 +49,17 @@ paperpack demo --profile paper --max-tokens 4000 -o context.md
 
 ## 解读结果
 
-论文模式把 CSV 归入 `EXPERIMENT_LOG`，提取验证损失最小值与对应轮次。预算是打包时指定的目标，发送给模型前仍需检查最终报告大小。
+论文模式把 CSV 归入 `EXPERIMENT_LOG`，这段摘要占 34 个词元。终端显示整份报告计数后还剩 3,263 个词元。
+
+### 预览小预算的结果
+
+```bash
+paperpack examples/demo --dry-run --max-tokens 500 --strict-budget
+```
+
+离线启发式计数器显示 `Smallest document tried: 703 tokens, limit: 500.`，命令返回 `1`。可提高预算或用 `--exclude` 缩小扫描范围。单独使用 `--max-tokens` 时，预算只用于规划裁剪，即使超出目标也会返回 `0`。
+
+严格模式按场景优先级从脱敏后的原文重新裁剪，每次都对完整文档计数，包含 XML 转义、文件标题、目录树和权重清单。预算很小时可能只剩元数据，成功后也要查看省略和截断数量。重试次数有限，不保证保留最长片段。Python 调用方可捕获 `paperpack.budget.BudgetExceeded`，读取 `measured`、`limit` 和 `backend`。
 
 ```python
 from pathlib import Path
@@ -60,14 +71,15 @@ from paperpack.models import PackConfig
 with TemporaryDirectory() as folder:
     root = Path(folder)
     (root / "metrics.csv").write_bytes(b"epoch,val_loss\n1,0.4\n2,0.2\n3,0.3\n")
-    report = execute_pack(PackConfig(repo_path=root, max_tokens=4000))
+    report = execute_pack(PackConfig(repo_path=root, max_tokens=4000, strict_budget=True))
+    assert report.token_report.packed_tokens <= 4000
     assert "best=0.2 (MIN @ epoch=2)" in report.rendered_output
 ```
 
 安装后可将这条命令加入 CI，检查示例是否通过。
 
 ```bash
-python -m pytest tests/test_metric_context.py
+python -m pytest tests/test_metric_context.py tests/test_document_budget.py
 ```
 
 ## 输入、输出与退出码
@@ -76,14 +88,15 @@ python -m pytest tests/test_metric_context.py
 | --- | --- |
 | `repo_path` | 指定已有目录。重复运行时把输出放在该目录之外。 |
 | `--max-tokens` | 预算应为不小于 500 的整数。检查输出中被截断的内容。 |
+| `--strict-budget` | 需要同时指定 `--max-tokens`。预览和写入均采用本次选择的离线计数器。 |
 | `--dry-run` / `-o` | 先预览再写入。即使启用脱敏，也请人工检查敏感内容。 |
 
-`0` 打包或预览成功 · `2` 参数或输入路径错误 · `3` 处理或写入错误。
+`0` 打包或预览成功 · `1` 严格预算超限 · `2` 参数或输入路径错误 · `3` 处理或写入错误。
 
 以 JSON 表示本例配置值。默认输出为 Markdown。
 
 ```json
-{"profile": "paper", "max_tokens": 4000, "dry_run": false}
+{"profile": "paper", "max_tokens": 4000, "strict_budget": true, "dry_run": false}
 ```
 
 ## 常用工作流
@@ -126,7 +139,8 @@ paperpack . --include "models/**" --include "configs/**" --include "runs/ablatio
 | `-o, --output <PATH>` | `./paperpack_<profile>.<format>` | 输出上下文包路径（原子写入，且自动加入自排除保护集防二次打包自吞噬）。 |
 | `-p, --profile <MODE>` | `paper` | 场景模式：`paper`（论文写作）、`debug`（排错诊断）或 `full`（全量归档）。 |
 | `-f, --format <FMT>` | `md` | 输出文档格式：`md`（动态反引号防击穿围栏）或 `xml`（XML 1.0 标准 CDATA 校验）。 |
-| `--max-tokens <INT>` | `None` | 启用确定性按 Profile 梯队的 Token 预算上限裁剪（`>= 500`）。 |
+| `--max-tokens <INT>` | `None` | 按场景优先级设定裁剪目标（`>= 500`）。 |
+| `--strict-budget` | `False` | 对完整的 Markdown 或 XML 文档计数，超限时停止输出。 |
 | `--include <GLOB>` | `[]` | 可重复传入的 POSIX Glob 白名单（可穿透 `.gitignore` 与 `.paperpackignore`）。 |
 | `--exclude <GLOB>` | `[]` | 可重复传入的 POSIX Glob 强制排除模式。 |
 | `--no-sanitize` | `False` | 关闭默认的本地路径、算力挂载点、IP 与 API 密钥脱敏。 |
@@ -151,7 +165,7 @@ paperpack . --include "models/**" --include "configs/**" --include "runs/ablatio
 
 ## 边界与排查
 
-脱敏是基于规则的辅助，不保证匿名或去除全部秘密；共享前人工审阅生成包。Token 预算为估计值，短预算可能小于结构开销。若实验目录被忽略，使用明确的 `--include`，先通过 `--dry-run` 检查结果。
+基于规则的脱敏可能漏掉敏感内容，共享前请人工审阅生成包。词元估算只覆盖文档本身，结构开销可能超过小预算。若实验目录被忽略，使用明确的 `--include`，先通过 `--dry-run` 检查结果。
 
 ## 贡献
 

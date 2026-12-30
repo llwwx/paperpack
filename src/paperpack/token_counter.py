@@ -7,6 +7,7 @@ import math
 import os
 import re
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 from typing import Protocol
 
@@ -193,7 +194,7 @@ def apply_content_token_budget(
         return (experiment_files, code_and_config_files, [], 0, 0, False)
 
     exceeded = True
-    available_for_files = max(120, max_tokens - overhead_reserve)
+    available_for_files = max(0, max_tokens - overhead_reserve)
     excess = sum(e.packed_tokens for e in all_entries) - available_for_files
 
     # Sort candidates to evict lowest-priority, largest-token files first
@@ -225,12 +226,22 @@ def apply_content_token_budget(
                 + "\n# ... [paperpack: truncated to satisfy --max-tokens budget] ...\n"
             )
             new_tok = counter.count(truncated_body)
-            saved = max(0, entry.packed_tokens - new_tok)
-            entry.content = truncated_body
-            entry.processed_lines = truncated_body.count("\n") + 1
-            entry.packed_tokens = new_tok
-            entry.action = BudgetAction.TRUNCATED_BY_BUDGET.value
-            excess -= saved
+            if new_tok >= entry.packed_tokens:
+                # A short prefix plus a truncation marker may cost more than the input.
+                excess -= entry.packed_tokens
+                omitted_indices.add(idx)
+                omitted_paths.append(entry.rel_path)
+                omitted_count += 1
+                continue
+            # Retries always start from the complete, sanitized text.
+            all_entries[idx] = replace(
+                entry,
+                content=truncated_body,
+                processed_lines=truncated_body.count("\n"),
+                packed_tokens=new_tok,
+                action=BudgetAction.TRUNCATED_BY_BUDGET.value,
+            )
+            excess -= entry.packed_tokens - new_tok
             truncated_count += 1
 
     exp_len = len(experiment_files)
@@ -287,6 +298,16 @@ def estimate_scanned_raw_tokens(sf: ScannedFile, counter: TokenCounter) -> int:
     return max(sample_tokens, int(round(density * sf.size_bytes)))
 
 
+def summarize_content(
+    experiment_files: list[ProcessedFile], code_and_config_files: list[ProcessedFile]
+) -> dict[str, int]:
+    """Aggregate the surviving content without re-reading omitted source files."""
+    totals = {cat.value: 0 for cat in FileCategory if cat != FileCategory.HARD_IGNORE}
+    for item in experiment_files + code_and_config_files:
+        totals[item.category.value] += item.packed_tokens
+    return totals
+
+
 def summarize_tokens(
     scanned_files: list[ScannedFile],
     experiment_files: list[ProcessedFile],
@@ -300,7 +321,6 @@ def summarize_tokens(
 ) -> TokenReport:
     """Compute category-level and repository-level token and binary-skip totals."""
     cat_raw: dict[str, int] = {cat.value: 0 for cat in FileCategory if cat != FileCategory.HARD_IGNORE}
-    cat_packed: dict[str, int] = {cat.value: 0 for cat in FileCategory if cat != FileCategory.HARD_IGNORE}
 
     binary_bytes = 0
     binary_count = 0
@@ -321,10 +341,8 @@ def summarize_tokens(
         cat_raw[sf.category.value] = cat_raw.get(sf.category.value, 0) + tok
         raw_total += tok
 
-    content_packed_total = 0
-    for pf in list(experiment_files) + list(code_and_config_files):
-        cat_packed[pf.category.value] = cat_packed.get(pf.category.value, 0) + pf.packed_tokens
-        content_packed_total += pf.packed_tokens
+    cat_packed = summarize_content(experiment_files, code_and_config_files)
+    content_packed_total = sum(cat_packed.values())
 
     return TokenReport(
         backend=counter.backend_name,
